@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CodeSense — AI Code Reviewer</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; background: #0f1117; color: #e2e8f0; min-height: 100vh; }
+
+    header { padding: 20px 32px; border-bottom: 1px solid #1e2535; display: flex; align-items: center; gap: 12px; }
+    .logo { font-size: 20px; font-weight: 700; color: #fff; }
+    .logo span { color: #6c8cff; }
+    .badge { font-size: 11px; background: #1a2744; color: #6c8cff; border: 1px solid #2a3a6a; padding: 2px 8px; border-radius: 20px; }
+
+    .container { display: grid; grid-template-columns: 1fr 1fr; gap: 0; height: calc(100vh - 61px); }
+
+    .pane { display: flex; flex-direction: column; }
+    .pane-header { padding: 14px 20px; border-bottom: 1px solid #1e2535; display: flex; align-items: center; justify-content: space-between; background: #0d1020; }
+    .pane-title { font-size: 13px; font-weight: 600; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; }
+
+    .editor-pane { border-right: 1px solid #1e2535; }
+    .CodeMirror { height: calc(100vh - 61px - 49px - 60px); font-size: 14px; font-family: 'Fira Code', monospace; }
+    .CodeMirror-scroll { padding: 8px; }
+
+    .editor-footer { padding: 12px 20px; background: #0d1020; border-top: 1px solid #1e2535; display: flex; gap: 10px; align-items: center; }
+    #review-btn { background: #6c8cff; color: #fff; border: none; padding: 9px 22px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.15s; }
+    #review-btn:hover { background: #5a7aef; }
+    #review-btn:disabled { background: #2a3050; color: #4a5580; cursor: not-allowed; }
+    #clear-btn { background: transparent; color: #64748b; border: 1px solid #1e2535; padding: 9px 16px; border-radius: 8px; font-size: 14px; cursor: pointer; }
+    #clear-btn:hover { color: #94a3b8; border-color: #2e3a5a; }
+
+    .results-pane { overflow-y: auto; background: #0a0d18; }
+    .results-inner { padding: 20px; }
+
+    .placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 300px; color: #2e3a5a; text-align: center; gap: 10px; }
+    .placeholder svg { opacity: 0.3; }
+    .placeholder p { font-size: 14px; }
+
+    .score-bar { background: #111827; border: 1px solid #1e2535; border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
+    .score-top { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+    .score-num { font-size: 36px; font-weight: 700; }
+    .score-label { font-size: 13px; color: #64748b; }
+    .score-summary { font-size: 13px; color: #94a3b8; margin-bottom: 10px; }
+    .score-track { height: 6px; background: #1e2535; border-radius: 3px; overflow: hidden; }
+    .score-fill { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+
+    .lang-badge { font-size: 12px; font-weight: 600; padding: 3px 10px; background: #1a2744; color: #6c8cff; border-radius: 20px; border: 1px solid #2a3a6a; }
+
+    .issues-title { font-size: 12px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; margin-top: 4px; }
+
+    .issue { background: #111827; border: 1px solid #1e2535; border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; }
+    .issue-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .sev { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .sev-critical { background: #2d1515; color: #f87171; border: 1px solid #5a2020; }
+    .sev-warning  { background: #2a2010; color: #fbbf24; border: 1px solid #5a4010; }
+    .sev-info     { background: #0f1f3a; color: #60a5fa; border: 1px solid #1a3a6a; }
+    .issue-title { font-size: 14px; font-weight: 600; color: #e2e8f0; flex: 1; }
+    .line-num { font-size: 12px; color: #4a5580; font-family: monospace; }
+    .issue-exp { font-size: 13px; color: #94a3b8; margin-bottom: 8px; line-height: 1.5; }
+    .fix-label { font-size: 11px; font-weight: 600; color: #6c8cff; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
+    .fix-code { background: #0d1020; border: 1px solid #1e2535; border-radius: 6px; padding: 10px 12px; font-family: monospace; font-size: 12px; color: #a5f3a0; white-space: pre-wrap; overflow-x: auto; }
+
+    .fixed-code-section { margin-top: 16px; }
+    .fixed-code-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .fixed-code-block { background: #0a0d18; border: 1px solid #1e2535; border-radius: 10px; padding: 14px; font-family: monospace; font-size: 13px; color: #a5f3a0; white-space: pre-wrap; overflow-x: auto; max-height: 300px; overflow-y: auto; }
+    #copy-btn { font-size: 12px; background: transparent; color: #6c8cff; border: 1px solid #2a3a6a; padding: 4px 12px; border-radius: 6px; cursor: pointer; }
+    #copy-btn:hover { background: #1a2744; }
+
+    .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid #2a3050; border-top-color: #6c8cff; border-radius: 50%; animation: spin 0.7s linear infinite; margin-right: 8px; vertical-align: middle; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-box { background: #2d1515; border: 1px solid #5a2020; border-radius: 10px; padding: 14px 16px; color: #f87171; font-size: 14px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Code<span>Sense</span></div>
+  <div class="badge">Powered by Gemini Flash</div>
+</header>
+
+<div class="container">
+
+  <div class="pane editor-pane">
+    <div class="pane-header">
+      <span class="pane-title">Your Code</span>
+      <span id="lang-indicator" style="font-size:12px;color:#4a5580;"></span>
+    </div>
+    <textarea id="code-input">def find_user(users, id):
+    for i in range(len(users)):
+        if users[i]["id"] == id:
+            return users[i]
+    return None
+
+password = "admin123"
+print(find_user(None, 1))</textarea>
+    <div class="editor-footer">
+      <button id="review-btn" onclick="reviewCode()">Review Code</button>
+      <button id="clear-btn" onclick="clearAll()">Clear</button>
+    </div>
+  </div>
+
+  <div class="pane results-pane">
+    <div class="pane-header">
+      <span class="pane-title">Review Results</span>
+      <span id="issue-count" style="font-size:12px;color:#4a5580;"></span>
+    </div>
+    <div class="results-inner" id="results">
+      <div class="placeholder">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+        <p>Paste your code on the left<br>and hit <strong>Review Code</strong></p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+<script>
+const editor = CodeMirror.fromTextArea(document.getElementById("code-input"), {
+  theme: "dracula", lineNumbers: true, indentUnit: 4,
+  lineWrapping: true, autofocus: true
+});
+
+function scoreColor(s) {
+  if (s >= 80) return "#4ade80";
+  if (s >= 50) return "#fbbf24";
+  return "#f87171";
+}
+
+async function reviewCode() {
+  const code = editor.getValue().trim();
+  if (!code) return;
+
+  const btn = document.getElementById("review-btn");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Reviewing…';
+
+  document.getElementById("results").innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:center;height:200px;color:#4a5580;font-size:14px;">
+      <span class="spinner"></span> Analyzing your code…
+    </div>`;
+
+  try {
+    const res = await fetch("/review", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    renderResults(data);
+  } catch (e) {
+    document.getElementById("results").innerHTML =
+      `<div class="error-box">Error: ${e.message}</div>`;
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = "Review Code";
+  }
+}
+
+function renderResults(data) {
+  const score = data.score || 0;
+  const color = scoreColor(score);
+  const issues = data.issues || [];
+  document.getElementById("issue-count").textContent =
+    issues.length + " issue" + (issues.length !== 1 ? "s" : "");
+  document.getElementById("lang-indicator").textContent = data.language || "";
+
+  const issuesHtml = issues.map(issue => `
+    <div class="issue">
+      <div class="issue-top">
+        <span class="sev sev-${issue.severity}">${issue.severity}</span>
+        <span class="issue-title">${issue.title}</span>
+        ${issue.line ? `<span class="line-num">Line ${issue.line}</span>` : ""}
+      </div>
+      <div class="issue-exp">${issue.explanation}</div>
+      ${issue.fix ? `
+        <div class="fix-label">Suggested fix</div>
+        <div class="fix-code">${escHtml(issue.fix)}</div>` : ""}
+    </div>`).join("");
+
+  const fixedHtml = data.fixed_code ? `
+    <div class="fixed-code-section">
+      <div class="fixed-code-header">
+        <span class="issues-title" style="margin:0">Fixed code</span>
+        <button id="copy-btn" onclick="copyFixed()">Copy</button>
+      </div>
+      <div class="fixed-code-block" id="fixed-code-block">${escHtml(data.fixed_code)}</div>
+    </div>` : "";
+
+  document.getElementById("results").innerHTML = `
+    <div class="score-bar">
+      <div class="score-top">
+        <div>
+          <span class="score-num" style="color:${color}">${score}</span>
+          <span class="score-label"> / 100</span>
+        </div>
+        <span class="lang-badge">${data.language || "Unknown"}</span>
+      </div>
+      <div class="score-summary">${data.summary || ""}</div>
+      <div class="score-track"><div class="score-fill" style="width:${score}%;background:${color}"></div></div>
+    </div>
+    <div class="issues-title">${issues.length} issue${issues.length !== 1 ? "s" : ""} found</div>
+    ${issuesHtml}
+    ${fixedHtml}`;
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function copyFixed() {
+  const text = document.getElementById("fixed-code-block").textContent;
+  navigator.clipboard.writeText(text);
+  document.getElementById("copy-btn").textContent = "Copied!";
+  setTimeout(() => document.getElementById("copy-btn").textContent = "Copy", 2000);
+}
+
+function clearAll() {
+  editor.setValue("");
+  document.getElementById("results").innerHTML = `
+    <div class="placeholder">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+      <p>Paste your code on the left<br>and hit <strong>Review Code</strong></p>
+    </div>`;
+  document.getElementById("issue-count").textContent = "";
+  document.getElementById("lang-indicator").textContent = "";
+}
+</script>
+</body>
+</html>
