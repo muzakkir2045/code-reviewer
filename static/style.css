@@ -1,0 +1,372 @@
+ *,
+ *::before,
+ *::after {
+     box-sizing: border-box;
+     margin: 0;
+     padding: 0;
+}
+
+ 
+body {
+     font-family: system-ui, sans-serif;
+     background: #0f1117;
+     color: #e2e8f0;
+     min-height: 100vh;
+ }
+
+ header {
+     padding: 20px 32px;
+     border-bottom: 1px solid #1e2535;
+     display: flex;
+     align-items: center;
+     gap: 12px;
+ }
+
+ .logo {
+     font-size: 20px;
+     font-weight: 700;
+     color: #fff;
+ }
+
+ .logo span {
+     color: #6c8cff;
+ }
+
+ .badge {
+     font-size: 11px;
+     background: #1a2744;
+     color: #6c8cff;
+     border: 1px solid #2a3a6a;
+     padding: 2px 8px;
+     border-radius: 20px;
+ }
+
+ .container {
+     display: grid;
+     grid-template-columns: 1fr 1fr;
+     gap: 0;
+     height: calc(100vh - 61px);
+ }
+
+ .pane {
+     display: flex;
+     flex-direction: column;
+ }
+
+ .pane-header {
+     padding: 14px 20px;
+     border-bottom: 1px solid #1e2535;
+     display: flex;
+     align-items: center;
+     justify-content: space-between;
+     background: #0d1020;
+ }
+
+ .pane-title {
+     font-size: 13px;
+     font-weight: 600;
+     color: #94a3b8;
+     text-transform: uppercase;
+     letter-spacing: 0.05em;
+ }
+
+ .editor-pane {
+     border-right: 1px solid #1e2535;
+ }
+
+ .CodeMirror {
+     height: calc(100vh - 61px - 49px - 60px);
+     font-size: 14px;
+     font-family: 'Fira Code', monospace;
+ }
+
+ .CodeMirror-scroll {
+     padding: 8px;
+ }
+
+ .editor-footer {
+     padding: 12px 20px;
+     background: #0d1020;
+     border-top: 1px solid #1e2535;
+     display: flex;
+     gap: 10px;
+     align-items: center;
+ }
+
+ #review-btn {
+     background: #6c8cff;
+     color: #fff;
+     border: none;
+     padding: 9px 22px;
+     border-radius: 8px;
+     font-size: 14px;
+     font-weight: 600;
+     cursor: pointer;
+     transition: background 0.15s;
+ }
+
+ #review-btn:hover {
+     background: #5a7aef;
+ }
+
+ #review-btn:disabled {
+     background: #2a3050;
+     color: #4a5580;
+     cursor: not-allowed;
+ }
+
+ #clear-btn {
+     background: transparent;
+     color: #64748b;
+     border: 1px solid #1e2535;
+     padding: 9px 16px;
+     border-radius: 8px;
+     font-size: 14px;
+     cursor: pointer;
+ }
+
+ #clear-btn:hover {
+     color: #94a3b8;
+     border-color: #2e3a5a;
+ }
+
+ .results-pane {
+     overflow-y: auto;
+     background: #0a0d18;
+ }
+
+ .results-inner {
+     padding: 20px;
+ }
+
+ .placeholder {
+     display: flex;
+     flex-direction: column;
+     align-items: center;
+     justify-content: center;
+     height: 300px;
+     color: #2e3a5a;
+     text-align: center;
+     gap: 10px;
+ }
+
+ .placeholder svg {
+     opacity: 0.3;
+ }
+
+ .placeholder p {
+     font-size: 14px;
+ }
+
+ .score-bar {
+     background: #111827;
+     border: 1px solid #1e2535;
+     border-radius: 12px;
+     padding: 18px 20px;
+     margin-bottom: 16px;
+ }
+
+ .score-top {
+     display: flex;
+     align-items: baseline;
+     justify-content: space-between;
+     margin-bottom: 10px;
+ }
+
+ .score-num {
+     font-size: 36px;
+     font-weight: 700;
+ }
+
+ .score-label {
+     font-size: 13px;
+     color: #64748b;
+ }
+
+ .score-summary {
+     font-size: 13px;
+     color: #94a3b8;
+     margin-bottom: 10px;
+ }
+
+ .score-track {
+     height: 6px;
+     background: #1e2535;
+     border-radius: 3px;
+     overflow: hidden;
+ }
+
+ .score-fill {
+     height: 100%;
+     border-radius: 3px;
+     transition: width 0.6s ease;
+ }
+
+ .lang-badge {
+     font-size: 12px;
+     font-weight: 600;
+     padding: 3px 10px;
+     background: #1a2744;
+     color: #6c8cff;
+     border-radius: 20px;
+     border: 1px solid #2a3a6a;
+ }
+
+ .issues-title {
+     font-size: 12px;
+     font-weight: 600;
+     color: #64748b;
+     text-transform: uppercase;
+     letter-spacing: 0.05em;
+     margin-bottom: 10px;
+     margin-top: 4px;
+ }
+
+ .issue {
+     background: #111827;
+     border: 1px solid #1e2535;
+     border-radius: 10px;
+     padding: 14px 16px;
+     margin-bottom: 10px;
+ }
+
+ .issue-top {
+     display: flex;
+     align-items: center;
+     gap: 8px;
+     margin-bottom: 6px;
+ }
+
+ .sev {
+     font-size: 11px;
+     font-weight: 700;
+     padding: 2px 8px;
+     border-radius: 20px;
+     text-transform: uppercase;
+     letter-spacing: 0.04em;
+ }
+
+ .sev-critical {
+     background: #2d1515;
+     color: #f87171;
+     border: 1px solid #5a2020;
+ }
+
+ .sev-warning {
+     background: #2a2010;
+     color: #fbbf24;
+     border: 1px solid #5a4010;
+ }
+
+ .sev-info {
+     background: #0f1f3a;
+     color: #60a5fa;
+     border: 1px solid #1a3a6a;
+ }
+
+ .issue-title {
+     font-size: 14px;
+     font-weight: 600;
+     color: #e2e8f0;
+     flex: 1;
+ }
+
+ .line-num {
+     font-size: 12px;
+     color: #4a5580;
+     font-family: monospace;
+ }
+
+ .issue-exp {
+     font-size: 13px;
+     color: #94a3b8;
+     margin-bottom: 8px;
+     line-height: 1.5;
+ }
+
+ .fix-label {
+     font-size: 11px;
+     font-weight: 600;
+     color: #6c8cff;
+     text-transform: uppercase;
+     letter-spacing: 0.04em;
+     margin-bottom: 4px;
+ }
+
+ .fix-code {
+     background: #0d1020;
+     border: 1px solid #1e2535;
+     border-radius: 6px;
+     padding: 10px 12px;
+     font-family: monospace;
+     font-size: 12px;
+     color: #a5f3a0;
+     white-space: pre-wrap;
+     overflow-x: auto;
+ }
+
+ .fixed-code-section {
+     margin-top: 16px;
+ }
+
+ .fixed-code-header {
+     display: flex;
+     align-items: center;
+     justify-content: space-between;
+     margin-bottom: 8px;
+ }
+
+ .fixed-code-block {
+     background: #0a0d18;
+     border: 1px solid #1e2535;
+     border-radius: 10px;
+     padding: 14px;
+     font-family: monospace;
+     font-size: 13px;
+     color: #a5f3a0;
+     white-space: pre-wrap;
+     overflow-x: auto;
+     max-height: 300px;
+     overflow-y: auto;
+ }
+
+ #copy-btn {
+     font-size: 12px;
+     background: transparent;
+     color: #6c8cff;
+     border: 1px solid #2a3a6a;
+     padding: 4px 12px;
+     border-radius: 6px;
+     cursor: pointer;
+ }
+
+ #copy-btn:hover {
+     background: #1a2744;
+ }
+
+ .spinner {
+     display: inline-block;
+     width: 16px;
+     height: 16px;
+     border: 2px solid #2a3050;
+     border-top-color: #6c8cff;
+     border-radius: 50%;
+     animation: spin 0.7s linear infinite;
+     margin-right: 8px;
+     vertical-align: middle;
+ }
+
+ @keyframes spin {
+     to {
+         transform: rotate(360deg);
+     }
+ }
+
+ .error-box {
+     background: #2d1515;
+     border: 1px solid #5a2020;
+     border-radius: 10px;
+     padding: 14px 16px;
+     color: #f87171;
+     font-size: 14px;
+ }
